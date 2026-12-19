@@ -181,6 +181,21 @@ def test_minimum_window_dict_ordering():
     )
 
 
+def test_fixed_parameter_during_domain_reduction():
+    optimizer = BayesianOptimization(
+        f=black_box_function,
+        pbounds={"x": (-10, 10), "y": (1, 1)},
+        bounds_transformer=SequentialDomainReductionTransformer(),
+        random_state=1,
+        verbose=0,
+    )
+    optimizer.maximize(init_points=2, n_iter=2)
+
+    assert np.ptp(optimizer.space.bounds[0]) < 20
+    np.testing.assert_array_equal(optimizer.space.bounds[1], [1, 1])
+    assert all(result["params"]["y"] == 1 for result in optimizer.res)
+
+
 @pytest.mark.parametrize("window", [0.5, [0.5], {"rate": 0.5}])
 def test_mixed_parameters(window, tmp_path):
     pbounds = {"model": ["small", "medium", "large"], "depth": (1, 5, int), "rate": (0.0, 2.0)}

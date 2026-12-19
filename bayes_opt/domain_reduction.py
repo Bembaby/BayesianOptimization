@@ -119,9 +119,8 @@ class SequentialDomainReductionTransformer(DomainTransformer):
         self.current_optimal = np.mean(self.original_bounds, axis=1)
         self.r = self.original_bounds[:, 1] - self.original_bounds[:, 0]
 
-        self.previous_d = 2.0 * (self.current_optimal - self.previous_optimal) / self.r
-
-        self.current_d = 2.0 * (self.current_optimal - self.previous_optimal) / self.r
+        self.previous_d = np.zeros_like(self.previous_optimal)
+        self.current_d = np.zeros_like(self.current_optimal)
 
         self.c = self.current_d * self.previous_d
         self.c_hat = np.sqrt(np.abs(self.c)) * np.sign(self.c)
@@ -150,7 +149,13 @@ class SequentialDomainReductionTransformer(DomainTransformer):
         best_params = target_space.max()["params"]
         self.current_optimal = np.array([best_params[key] for key in self._float_keys])
 
-        self.current_d = 2.0 * (self.current_optimal - self.previous_optimal) / self.r
+        # A parameter with equal bounds cannot move.
+        self.current_d = np.divide(
+            2.0 * (self.current_optimal - self.previous_optimal),
+            self.r,
+            out=np.zeros_like(self.r, dtype=float),
+            where=self.r != 0,
+        )
 
         self.c = self.current_d * self.previous_d
 
